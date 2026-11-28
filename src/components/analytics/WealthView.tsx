@@ -60,10 +60,14 @@ function Mosaic({ products, total }: { products: WealthProduct[]; total: number 
   const H = compact ? 440 : 380;
   const sized = products.filter((p) => (p.tvl ?? 0) > 0);
   // Area grows with the square root of the money: USDC Earn still leads, but the
-  // small products get tiles big enough to read. Every tile prints its share.
+  // small products get tiles big enough to read. Every tile prints its share, and
+  // none drops below a twelfth of the biggest, so a brand-new product with a few
+  // thousand dollars still gets a tile, not a sliver.
+  const weights = sized.map((p) => Math.sqrt(p.tvl!));
+  const floor = Math.max(0, ...weights) / 12;
   const rects = width
     ? squarify(
-        sized.map((p) => Math.sqrt(p.tvl!)),
+        weights.map((w) => Math.max(w, floor)),
         0,
         0,
         width,

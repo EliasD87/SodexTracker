@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Bot, Building2, CircleDollarSign, Coins, Cpu, HandCoins, Laptop, MemoryStick, Monitor, TrendingUp, type LucideIcon } from "lucide-react";
+import { Banknote, Bot, BrainCircuit, Building2, CircleDollarSign, Coins, Cpu, HandCoins, Laptop, MemoryStick, Monitor, TrendingUp, type LucideIcon } from "lucide-react";
 import type { WealthProduct } from "@/lib/wealthTvl";
 import { TokenIcon } from "@/components/TokenIcon";
 
@@ -29,6 +29,8 @@ type Meta = { name: string; group: WealthGroup; ticker?: string; Icon: LucideIco
 /** By fund id, as SoDEX's Wealth page names and groups them. */
 const META: Record<string, Meta> = {
   CXMT: { image: "/wealth/cxmt.webp", name: "CXMT Vault", group: "specialty", Icon: MemoryStick, logo: "CXMT" },
+  // The picture is Claude's symbol, the starburst (Wikimedia Commons, Claude_AI_symbol.svg).
+  antb: { image: "/wealth/ant-believers.webp", name: "ANT Believers", group: "specialty", Icon: BrainCircuit },
   UNITREE: { image: "/wealth/unitree.webp", name: "Unitree Vault", group: "specialty", Icon: Bot },
   vSMH: { image: "/wealth/us-semis-25.webp", name: "US Semis 25", group: "specialty", ticker: "SMH", Icon: Cpu },
   vSTRC: {
