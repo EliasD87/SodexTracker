@@ -5,8 +5,10 @@ import type { User } from "@supabase/supabase-js";
 import { Eye, EyeOff, Lock, LogOut, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "@/components/Turnstile";
 
-type AuthMode = "signin" | "signup";
+/** "reset" asks for a reset link; "recover" sets the new password after following it. */
+type AuthMode = "signin" | "signup" | "reset" | "recover";
 type MessageTone = "info" | "success" | "error";
 
 function friendlyAuthMessage(message: string) {
@@ -14,11 +16,17 @@ function friendlyAuthMessage(message: string) {
   if (lower.includes("invalid login")) return "That email and password do not match. Try again or create an account.";
   if (lower.includes("email not confirmed")) return "Almost there. Confirm your email, then sign in.";
   if (lower.includes("already registered") || lower.includes("already been registered")) return "This email already has an account. Switch to Sign in.";
-  if (lower.includes("email signups are disabled")) return "Email signups are disabled in Supabase. Enable them in Authentication settings.";
+  if (lower.includes("email signups are disabled")) return "New accounts are paused right now. Try again later.";
   if (lower.includes("rate limit")) return "Too many emails were requested. Wait a bit, then try again.";
-  if (lower.includes("password")) return "Password needs at least 6 characters.";
+  if (lower.includes("captcha")) return "The bot check didn't go through. Complete it again, then retry.";
+  if (lower.includes("same password") || lower.includes("different from the old")) return "Choose a password you haven't used here before.";
+  if (lower.includes("password")) return `Password needs at least ${MIN_PASSWORD} characters.`;
   return message;
 }
+
+/** New passwords only: an existing shorter one can still sign in. */
+const MIN_PASSWORD = 8;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AccountPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -33,6 +41,8 @@ export function AccountPage() {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   const loadCounts = async () => {
     if (!supabase) return;
@@ -52,7 +62,13 @@ export function AccountPage() {
       if (data.user) void loadCounts();
     });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      // Arriving from a reset email signs the user in for one purpose: choosing a new password.
+      if (event === "PASSWORD_RECOVERY") {
+        setAuthMode("recover");
+        setMessageTone("info");
+        setMessage("Choose a new password for your account.");
+      }
       setUser(session?.user ?? null);
       if (session?.user) void loadCounts();
       else {
@@ -64,51 +80,66 @@ export function AccountPage() {
     return () => subscription.subscription.unsubscribe();
   }, []);
 
+  const fail = (text: string) => {
+    setMessageTone("error");
+    setMessage(text);
+  };
+
   const handleAuth = async (mode = authMode) => {
-    if (!supabase) {
-      setMessageTone("error");
-      setMessage("Supabase is not connected yet.");
-      return;
-    }
+    if (!supabase) return fail("Accounts aren't available right now. Try again later.");
 
     const email = emailRef.current?.value.trim() ?? "";
     const password = passwordRef.current?.value ?? "";
     const confirmPassword = confirmPasswordRef.current?.value ?? "";
+    const choosing = mode === "signup" || mode === "recover";
 
-    if (!email || !password) {
-      setMessageTone("error");
-      setMessage("Add your email and password first.");
-      return;
+    if (mode !== "recover") {
+      if (!email) return fail("Add your email first.");
+      if (!EMAIL.test(email)) return fail("That doesn't look like an email address.");
     }
-
-    if (mode === "signup" && password !== confirmPassword) {
-      setMessageTone("error");
-      setMessage("Passwords do not match.");
-      return;
-    }
+    if (mode !== "reset" && !password) return fail("Add your password first.");
+    if (choosing && password.length < MIN_PASSWORD) return fail(`Password needs at least ${MIN_PASSWORD} characters.`);
+    if (choosing && password !== confirmPassword) return fail("Passwords do not match.");
+    if (TURNSTILE_SITE_KEY && mode !== "recover" && !captcha) return fail("Complete the bot check first.");
 
     setAuthLoading(true);
     setMessage(null);
     setMessageTone("info");
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-    const result = mode === "signin"
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${siteUrl}/account` },
-        });
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin;
+    const captchaToken = captcha ?? undefined;
+    const { error } =
+      mode === "signin"
+        ? await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } })
+        : mode === "signup"
+          ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl}/account`, captchaToken } })
+          : mode === "reset"
+            ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl}/account`, captchaToken })
+            : await supabase.auth.updateUser({ password });
 
     setAuthLoading(false);
-    if (result.error) {
-      setMessageTone("error");
-      setMessage(friendlyAuthMessage(result.error.message));
-      return;
-    }
+    // A token works once, so every attempt needs a fresh check.
+    turnstileRef.current?.reset();
+    if (error) return fail(friendlyAuthMessage(error.message));
 
     setMessageTone("success");
-    setMessage(mode === "signup" ? "Account created. You can manage your watchlist from the tracker." : "Signed in. Your watchlist sync is ready.");
+    setMessage(
+      mode === "signup"
+        ? "Account created. Check your inbox if asked to confirm your email, then manage your watchlist from the tracker."
+        : mode === "reset"
+          ? "If that email has an account, a reset link is on its way. Open it on this device."
+          : mode === "recover"
+            ? "Password updated. You're signed in."
+            : "Signed in. Your watchlist sync is ready.",
+    );
+    if (mode === "recover") setAuthMode("signin");
     if (passwordRef.current) passwordRef.current.value = "";
+    if (confirmPasswordRef.current) confirmPasswordRef.current.value = "";
+  };
+
+  const switchMode = (mode: AuthMode) => {
+    setAuthMode(mode);
+    setMessage(null);
+    setMessageTone("info");
     if (confirmPasswordRef.current) confirmPasswordRef.current.value = "";
   };
 
@@ -156,7 +187,7 @@ export function AccountPage() {
               <p className="text-sm mt-3" style={{ color: "var(--text-muted)" }}>
                 {user
                   ? "Your saved wallet groups are connected to this account."
-                  : "Passwords are sent directly to Supabase Auth and are not saved locally by the app."}
+                  : "Your password goes straight to our secure server and is never saved in your browser."}
               </p>
             </div>
 
@@ -170,7 +201,7 @@ export function AccountPage() {
             </Link>
           </div>
 
-          {user ? (
+          {user && authMode !== "recover" ? (
             <div className="p-6 grid content-between gap-6">
               <div className="grid sm:grid-cols-2 gap-3">
                 {[
@@ -195,16 +226,13 @@ export function AccountPage() {
             </div>
           ) : (
             <div className="p-6">
+              {(authMode === "signin" || authMode === "signup") && (
               <div className="grid grid-cols-2 gap-2 mb-5" style={{ border: "1px solid var(--border)", padding: 3, background: "var(--bg)" }}>
                 {(["signin", "signup"] as const).map((mode) => (
                   <button
                     key={mode}
-                    onClick={() => {
-                      setAuthMode(mode);
-                      setMessage(null);
-                      setMessageTone("info");
-                      if (confirmPasswordRef.current) confirmPasswordRef.current.value = "";
-                    }}
+                    type="button"
+                    onClick={() => switchMode(mode)}
                     className="py-2.5 tag font-bold transition-colors"
                     style={{
                       background: authMode === mode ? "var(--accent)" : "transparent",
@@ -215,31 +243,53 @@ export function AccountPage() {
                   </button>
                 ))}
               </div>
+              )}
+
+              {(authMode === "reset" || authMode === "recover") && (
+                <div className="mb-5">
+                  <p className="tag" style={{ color: "var(--text-muted)" }}>
+                    {authMode === "reset" ? "RESET PASSWORD" : "CHOOSE A NEW PASSWORD"}
+                  </p>
+                  <p className="text-sm mt-2" style={{ color: "var(--text-muted)" }}>
+                    {authMode === "reset"
+                      ? "Enter your account's email and we'll send a link to choose a new password."
+                      : `At least ${MIN_PASSWORD} characters.`}
+                  </p>
+                </div>
+              )}
 
               <div className="grid gap-4">
-                <label className="grid gap-1.5">
-                  <span className="tag" style={{ color: "var(--text-faint)" }}>EMAIL</span>
-                  <input
-                    ref={emailRef}
-                    placeholder="you@example.com"
-                    type="email"
-                    autoComplete="email"
-                    className="w-full bg-transparent outline-none text-sm px-4 py-3.5"
-                    style={{ border: "1px solid var(--border)", color: "var(--text)", background: "var(--bg)" }}
+                {authMode !== "recover" && (
+                  <label className="grid gap-1.5">
+                    <span className="tag" style={{ color: "var(--text-muted)" }}>EMAIL</span>
+                    <input
+                      ref={emailRef}
+                      placeholder="you@example.com"
+                      type="email"
+                      autoComplete="email"
+                      inputMode="email"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void handleAuth(authMode);
+                      }}
+                      className="w-full bg-transparent outline-none text-sm px-4 py-3.5"
+                      style={{ border: "1px solid var(--border)", color: "var(--text)", background: "var(--bg)" }}
+                    />
+                  </label>
+                )}
+
+                {authMode !== "reset" && (
+                  <PasswordField
+                    inputRef={passwordRef}
+                    label={authMode === "recover" ? "NEW PASSWORD" : "PASSWORD"}
+                    placeholder={authMode === "signin" ? "Enter your password" : `At least ${MIN_PASSWORD} characters`}
+                    autoComplete={authMode === "signin" ? "current-password" : "new-password"}
+                    showPassword={showPassword}
+                    setShowPassword={setShowPassword}
+                    onEnter={() => void handleAuth(authMode)}
                   />
-                </label>
+                )}
 
-                <PasswordField
-                  inputRef={passwordRef}
-                  label="PASSWORD"
-                  placeholder={authMode === "signup" ? "Choose a secure password" : "Enter your password"}
-                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
-                  showPassword={showPassword}
-                  setShowPassword={setShowPassword}
-                  onEnter={() => void handleAuth(authMode)}
-                />
-
-                {authMode === "signup" && (
+                {(authMode === "signup" || authMode === "recover") && (
                   <PasswordField
                     inputRef={confirmPasswordRef}
                     label="CONFIRM PASSWORD"
@@ -247,18 +297,44 @@ export function AccountPage() {
                     autoComplete="new-password"
                     showPassword={showPassword}
                     setShowPassword={setShowPassword}
-                    onEnter={() => void handleAuth("signup")}
+                    onEnter={() => void handleAuth(authMode)}
                   />
                 )}
 
+                {authMode !== "recover" && <Turnstile ref={turnstileRef} onToken={setCaptcha} />}
+
                 <button
+                  type="button"
                   onClick={() => void handleAuth(authMode)}
                   disabled={authLoading}
                   className="w-full py-3.5 tag font-bold disabled:opacity-50"
                   style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
                 >
-                  {authLoading ? "WORKING..." : authMode === "signin" ? "SIGN IN" : "CREATE ACCOUNT"}
+                  {authLoading
+                    ? "WORKING..."
+                    : { signin: "SIGN IN", signup: "CREATE ACCOUNT", reset: "SEND RESET LINK", recover: "SAVE NEW PASSWORD" }[authMode]}
                 </button>
+
+                {authMode === "signin" && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode("reset")}
+                    className="justify-self-start text-xs underline underline-offset-2"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Forgot your password?
+                  </button>
+                )}
+                {authMode === "reset" && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode("signin")}
+                    className="justify-self-start text-xs underline underline-offset-2"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Back to sign in
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -300,7 +376,7 @@ function PasswordField({
 }) {
   return (
     <label className="grid gap-1.5">
-      <span className="tag" style={{ color: "var(--text-faint)" }}>{label}</span>
+      <span className="tag" style={{ color: "var(--text-muted)" }}>{label}</span>
       <div className="relative" style={{ border: "1px solid var(--border)", background: "var(--bg)" }}>
         <input
           ref={inputRef}
@@ -317,8 +393,9 @@ function PasswordField({
           type="button"
           onClick={() => setShowPassword((value) => !value)}
           className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center justify-center w-7 h-7"
-          style={{ color: "var(--text-faint)" }}
+          style={{ color: "var(--text-muted)" }}
           title={showPassword ? "Hide password" : "Show password"}
+          aria-label={showPassword ? "Hide password" : "Show password"}
         >
           {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
         </button>

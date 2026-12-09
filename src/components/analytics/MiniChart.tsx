@@ -145,7 +145,9 @@ export function MiniChart({
   };
 
   return (
-    <div ref={wrapRef} className="relative w-full select-none">
+    // The height is reserved before the width is known, so the card doesn't
+    // grow, and push everything below it down, once the chart draws.
+    <div ref={wrapRef} className="relative w-full select-none" style={{ minHeight: height + M.top + M.bottom }}>
       {width > 0 && (
         <svg
           width={width}

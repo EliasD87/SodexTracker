@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 /**
- * The quiet end of every page — the privacy policy and a single X link.
+ * The quiet end of every page — the privacy policy, the terms and a single X link.
  *
  * Deliberately not the old CTAFooter, which is imported nowhere and still
  * carries dead "#markets" anchors and a button that goes nowhere.
@@ -21,6 +21,10 @@ export function SiteFooter() {
           className="footer-link text-xs transition-colors"
         >
           Privacy Policy
+        </Link>
+
+        <Link href="/terms" className="footer-link text-xs transition-colors">
+          Terms
         </Link>
 
         <span aria-hidden="true" style={{ color: "var(--text-faint)", opacity: 0.5 }}>

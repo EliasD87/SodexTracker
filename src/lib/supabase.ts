@@ -4,7 +4,7 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 if (typeof window !== "undefined" && !supabaseUrl) {
-  console.warn("[supabase] NEXT_PUBLIC_SUPABASE_URL is not set. Check Vercel env vars for Production environment.");
+  console.warn("[db] Database URL is not set; accounts and sync are off.");
 }
 
 const isValidUrl = (url?: string) => {

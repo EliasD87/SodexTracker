@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (!supabase) {
-      throw new Error("Supabase client not initialized");
+      throw new Error("Our database isn't connected");
     }
 
     let query = supabase

@@ -113,8 +113,8 @@ input[type="number"] {
   --border: #E2E2DF;
   --border-subtle: #EAEAE8;
   --text: #1A1A19;
-  --text-muted: #6B6B69;
-  --text-faint: #A3A3A0;
+  --text-muted: #575755;
+  --text-faint: #6E6E6B; /* 4.5:1+ on bg and surface (WCAG AA) */
   /* monochrome UI accent */
   --accent: #1A1A19;
   --accent-bright: #000000;
@@ -122,17 +122,17 @@ input[type="number"] {
   --accent-glow: rgba(0, 0, 0, 0.14);
   --accent-fg: #ffffff;
   /* semantic up / down */
-  --red: #DC2626;
-  --green: #16A34A;
+  --red: #C81E1E;
+  --green: #15803D;
   --spotlight: rgba(0, 0, 0, 0.04);
   --green-tint: rgba(22, 163, 74, 0.08);
   --green-tint-med: rgba(22, 163, 74, 0.12);
   --green-tint-strong: rgba(22, 163, 74, 0.16);
   --green-edge: rgba(22, 163, 74, 0.26);
-  --cal-green: #16A34A;
+  --cal-green: #15803D;
   --cal-green-tint: rgba(22, 163, 74, 0.08);
   --cal-green-edge: rgba(22, 163, 74, 0.28);
-  --cal-red: #DC2626;
+  --cal-red: #C81E1E;
   --cal-red-tint: rgba(220, 38, 38, 0.06);
   --cal-red-edge: rgba(220, 38, 38, 0.28);
 
@@ -155,8 +155,8 @@ input[type="number"] {
   --border: #2A2A2A;
   --border-subtle: #1F1F1F;
   --text: #EAEAEA;
-  --text-muted: #8C8C8C;
-  --text-faint: #555555;
+  --text-muted: #A0A0A0;
+  --text-faint: #838383; /* 4.5:1+ on bg, surface and elevated (WCAG AA) */
   /* monochrome UI accent */
   --accent: #EDEDED;
   --accent-bright: #FFFFFF;

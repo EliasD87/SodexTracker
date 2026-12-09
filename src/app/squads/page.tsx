@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { SQUADS_LIVE } from "@/lib/features";
 import { Info } from "lucide-react";
@@ -6,10 +7,12 @@ import { Navbar } from "@/components/Navbar";
 import { SquadsView } from "@/components/analytics/SquadsView";
 import { SQUAD_CSS } from "@/components/squads/track";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = seo({
   title: "Squads — SoDEX Tracker",
-  description: "SoPoints squads on SoDEX: find any wallet's squads, their estimated Energy and boost, and the biggest squads this season.",
-};
+  description:
+    "SoPoints squads on SoDEX: find any wallet's squads, their estimated Energy and boost, and the biggest squads this season.",
+  path: "/squads",
+});
 
 export default function Squads() {
   if (!SQUADS_LIVE) notFound();

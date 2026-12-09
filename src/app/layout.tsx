@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { seo, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
@@ -22,9 +23,24 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SoDEX Tracker — Real-Time DEX Analytics",
-  description:
-    "Track address performance, market volume, leaderboards, pairs, and trading activity on SoDEX in real time.",
+  // Turns relative URLs in metadata (canonical, og:url, the preview image)
+  // into absolute ones, which link previews require.
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  ...seo({
+    title: "SoDEX Tracker — Real-Time DEX Analytics",
+    description:
+      "Track address performance, market volume, leaderboards, pairs, and trading activity on SoDEX in real time.",
+    // No path here: a canonical set in the root layout is inherited by every
+    // page that doesn't set its own, which would point them all at the home page.
+  }),
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0E0E0E" },
+    { media: "(prefers-color-scheme: light)", color: "#F5F5F4" },
+  ],
 };
 
 export default function RootLayout({

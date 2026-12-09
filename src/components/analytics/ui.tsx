@@ -171,18 +171,23 @@ export function TileSkeleton({ count = 8 }: { count?: number }) {
   );
 }
 
-/** The dashboard's loading frame: the grid's shape, so nothing jumps when it fills. */
+/**
+ * The dashboard's loading frame: the grid's shape, so nothing jumps when it fills.
+ * Each block's height is the Overview card it stands in for, measured at phone,
+ * tablet and desktop widths (Volume, Traders, Open interest, Trend, Market share).
+ * Change a card's size and its block here goes with it, or the page jumps on load.
+ */
 export function GridSkeleton() {
-  const block = (h: number, span = "") => (
-    <div className={`animate-pulse ${span}`} style={{ height: h, background: "var(--bg-elevated)", borderRadius: "var(--card-radius)" }} />
+  const block = (cls: string) => (
+    <div className={`animate-pulse ${cls}`} style={{ background: "var(--bg-elevated)", borderRadius: "var(--card-radius)" }} />
   );
   return (
-    <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4" aria-busy="true">
-      {block(300, "lg:col-span-4")}
-      {block(300, "lg:col-span-4")}
-      {block(300, "md:col-span-2 lg:col-span-4")}
-      {block(340, "md:col-span-2 lg:col-span-8")}
-      {block(340, "md:col-span-2 lg:col-span-4")}
+    <div className="mt-3 sm:mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4" aria-busy="true">
+      {block("h-[391px] md:h-[399px] lg:col-span-4")}
+      {block("h-[295px] md:h-[399px] lg:col-span-4")}
+      {block("h-[383px] md:h-[391px] lg:h-[399px] md:col-span-2 lg:col-span-4")}
+      {block("h-[326px] md:h-[367px] lg:h-[397px] md:col-span-2 lg:col-span-8")}
+      {block("h-[389px] md:h-[397px] md:col-span-2 lg:col-span-4")}
     </div>
   );
 }

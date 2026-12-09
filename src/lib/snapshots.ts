@@ -71,7 +71,7 @@ async function readSnapshot<T>(key: string, ttlSeconds: number): Promise<T | nul
   // user accounts; without these set, they share the site's project.
   const url = process.env.SNAPSHOTS_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.SNAPSHOTS_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anon) throw new Error("Supabase isn't configured");
+  if (!url || !anon) throw new Error("Our database isn't connected");
   const value = (async () => {
     const res = await fetch(`${url}/rest/v1/live_snapshots?key=eq.${encodeURIComponent(key)}&select=data`, {
       headers: { apikey: anon, Authorization: `Bearer ${anon}`, Accept: "application/vnd.pgrst.object+json" },
@@ -80,7 +80,7 @@ async function readSnapshot<T>(key: string, ttlSeconds: number): Promise<T | nul
     });
     // PostgREST answers 406 when a single-object request matches no row.
     if (res.status === 406) return null;
-    if (!res.ok) throw new Error(`Supabase answered ${res.status}`);
+    if (!res.ok) throw new Error(`Our database answered ${res.status}`);
     return ((await res.json()) as { data: T }).data;
   })();
   memo.set(key, { at: Date.now(), ttl: ttlSeconds, value });
