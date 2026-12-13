@@ -87,10 +87,6 @@ function Entry({ onGo, badLink }: { onGo: (a: string) => void; badLink: boolean 
           <h1 className="mt-5 text-[38px] sm:text-[56px] font-semibold leading-[1.02]" style={{ color: "var(--text)", letterSpacing: "-0.04em" }}>
             Your year on SoDEX, wrapped.
           </h1>
-          <p className="mt-4 text-[15px] sm:text-[16px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
-            Volume, PnL, best day, rank and your trader type, in one story. Works for any wallet.
-          </p>
-
           <form
             className="mt-8"
             onSubmit={(e) => {
