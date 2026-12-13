@@ -3,7 +3,7 @@
 import { useTheme } from "@/components/ThemeProvider";
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Sun, Moon, X, ChevronDown, Menu, MoreHorizontal, History, BookOpen, PlayCircle, Coins, SearchX, BarChart3, Search, Wallet, Trophy, UserRound, LogOut, Lock, Zap, Sparkles, Users } from "lucide-react";
+import { Sun, Moon, X, ChevronDown, Menu, MoreHorizontal, History, BookOpen, PlayCircle, Coins, SearchX, BarChart3, Search, Wallet, Trophy, UserRound, LogOut, Lock, Zap, Sparkles, Users, Gift } from "lucide-react";
 import Link from "next/link";
 import { LogoMark } from "@/components/LogoMark";
 import { ConnectWallet } from "@/components/ConnectWallet";
@@ -19,7 +19,9 @@ type NavLink = { kind: "link"; label: string; href: string; icon?: React.ReactNo
   /** Only on wide screens; narrower ones find it under More instead. */
   wideOnly?: boolean;
   /** A small mark beside the name: NEW for a fresh page, BETA for one still settling. */
-  tag?: NavTagLabel };
+  tag?: NavTagLabel;
+  /** The name in running colours, for the one page we want people to notice. */
+  fancy?: boolean };
 
 type NavTagLabel = "NEW" | "BETA";
 
@@ -52,7 +54,7 @@ const NAV_ITEMS: NavItem[] = [
   { kind: "link", label: "Tracker", href: "/tracker" },
   { kind: "link", label: "Portfolio", href: "/portfolio" },
   { kind: "link", label: "Leaderboard", href: "/leaderboard" },
-  { kind: "link", label: "SoPoints", href: "/sopoints", icon: <Zap size={13} style={{ color: "var(--green)" }} />, wideOnly: true },
+  { kind: "link", label: "Wrapped", href: "/wrapped", fancy: true, tag: "NEW" },
   ...(SQUADS_LIVE ? [{ kind: "link", label: "Squads", href: "/squads", wideOnly: true, tag: "NEW" } as NavItem] : []),
   // "Search" becomes the glyph so the item stays on one line.
   { kind: "link", label: "Reverse", href: "/reverse-search", ariaLabel: "Reverse Search", iconAfter: <SearchX size={13} />, wideOnly: true },
@@ -61,7 +63,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "More",
     icon: <MoreHorizontal size={13} />,
     items: [
-      { label: "SoPoints", href: "/sopoints", icon: <Zap size={14} style={{ color: "var(--green)" }} />, narrowOnly: true },
+      { label: "SoPoints", href: "/sopoints", icon: <Zap size={14} style={{ color: "var(--green)" }} /> },
       ...(SQUADS_LIVE ? [{ label: "Squads", href: "/squads", icon: <Users size={14} />, narrowOnly: true, tag: "NEW" as const }] : []),
       { label: "Reverse Search", href: "/reverse-search", icon: <SearchX size={14} />, narrowOnly: true },
       {
@@ -258,9 +260,10 @@ function AnimatedBookmark({ size = 16 }: { size?: number }) {
 /* ── Mobile bottom nav items ── */
 
 /* ── All pages shown in the More sheet ── */
-type SheetPage = { label: string; href: string; icon: React.ElementType; iconColor?: string; comingSoon?: boolean; tag?: NavTagLabel };
+type SheetPage = { label: string; href: string; icon: React.ElementType; iconColor?: string; comingSoon?: boolean; tag?: NavTagLabel; fancy?: boolean };
 const SHEET_PAGES: SheetPage[] = [
   { label: "Stats", href: "/", icon: BarChart3 },
+  { label: "Wrapped 2026", href: "/wrapped", icon: Gift, iconColor: "#FF4F20", tag: "NEW", fancy: true },
   { label: "Tracker", href: "/tracker", icon: Search },
   { label: "Portfolio", href: "/portfolio", icon: Wallet },
   { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
@@ -338,6 +341,29 @@ export function Navbar() {
           90% { transform: rotate(-4deg) scale(0.98); }
           95% { transform: rotate(0deg) scale(1); }
         }
+        /* Wrapped: its name in running colours (orange, pink, violet, lime), so people notice it. */
+        @keyframes wrRun { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }
+        .wr-nav {
+          background: linear-gradient(90deg, #FF4F20, #FF7AC6, #7B61FF, #35C77F, #FF4F20);
+          background-size: 300% 100%;
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+          animation: wrRun 5s linear infinite;
+        }
+        .wr-pill {
+          color: #0B0B0F;
+          background: linear-gradient(90deg, #C8FF5A, #FF4F20, #FF7AC6, #7B61FF, #C8FF5A);
+          background-size: 300% 100%;
+          animation: wrRun 6s linear infinite;
+        }
+        .wr-dot {
+          position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 99px;
+          background: linear-gradient(90deg, #FF4F20, #FF7AC6, #7B61FF);
+          background-size: 300% 100%;
+          animation: wrRun 3s linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) { .wr-nav, .wr-pill, .wr-dot { animation: none; } }
         @keyframes wlGlow {
           0%, 72%, 100% { filter: drop-shadow(0 0 0 transparent); }
           82% { filter: drop-shadow(0 0 4px var(--accent)); }
@@ -369,6 +395,9 @@ export function Navbar() {
 
           {/* Phone and tablet: wallet, watchlist, account, then the menu (top-right) */}
           <div className="lg:hidden flex items-center gap-1 relative">
+            <Link href="/wrapped" prefetch={true} className="wr-pill hidden min-[400px]:inline-flex items-center h-7 px-2.5 mr-0.5 rounded-full text-[11.5px] font-bold" aria-label="SoDEX Wrapped 2026">
+              Wrapped
+            </Link>
             <ConnectWallet variant="icon" />
             <Link
               href="/watchlist"
@@ -395,12 +424,13 @@ export function Navbar() {
             </button>
             <button
               onClick={() => setMoreOpen(true)}
-              className="w-9 h-9 -mr-2 flex items-center justify-center rounded-lg transition-colors"
+              className="relative w-9 h-9 -mr-2 flex items-center justify-center rounded-lg transition-colors"
               style={{ color: moreOpen ? "var(--accent)" : "var(--text-muted)" }}
               aria-label="Open menu"
               aria-expanded={moreOpen}
             >
               <Menu size={20} />
+              <span className="wr-dot min-[400px]:hidden" aria-hidden />
             </button>
 
             {accountOpen && (
@@ -502,7 +532,7 @@ export function Navbar() {
                     onMouseLeave={(e) => (e.currentTarget.style.color = active ? "var(--text)" : "var(--text-muted)")}
                   >
                     {item.icon}
-                    {item.label}
+                    {item.fancy ? <span className="wr-nav font-semibold">{item.label}</span> : item.label}
                     {item.iconAfter}
                     {item.tag && <NavTag label={item.tag} />}
                   </Link>
@@ -685,7 +715,7 @@ export function Navbar() {
                     strokeWidth={active ? 2.1 : 1.6}
                     style={page.iconColor ? { color: page.iconColor } : undefined}
                   />
-                  <span className="text-[13.5px] font-medium">{page.label}</span>
+                  <span className={`text-[13.5px] ${page.fancy ? "wr-nav font-semibold" : "font-medium"}`}>{page.label}</span>
                   {page.tag && <NavTag label={page.tag} />}
                 </Link>
               );

@@ -52,6 +52,7 @@ Hosts:
 | S8 | `/leaderboard`, `/leaderboard/rank` | data | Per page view | Leaderboard, reverse search |
 | S9 | `POST /biz/mirror/account_flow` | alpha-biz | Per page view | Tracker fund-flow card |
 | S10 | `GET /biz/referral/referrer?wallet_address=` | alpha-biz · 20/min per IP | 10 min per wallet | Squads lookup, only for wallets the collector hasn't asked about yet |
+| S11 | Wrapped (`/wrapped`, in the visitor's browser): `/{perps,spot}/accounts/{addr}/state`, `/{engine}/markets/symbols`, `/wallet/portfolio/chart?window=1Y`, `/wallet/portfolio/overview?window=1Y`, `/leaderboard/rank`, `/leaderboard` (page around the rank, top 1,000 only), `/{perps,spot}/trades` and `/perps/positions` (`limit=1000`, paged or sampled with `end_ts`) | gw + data · 6 at once, retries at 1.5/3/6 s | Per wallet, kept 24 h in localStorage | Wrapped 2026 story. ~2 calls for a wallet SoDEX hasn't seen, ~12 for a light trader, ~20–25 for a top one (history sampled, counts estimated from volume) |
 
 ## Data we store (collector database → Supabase later)
 

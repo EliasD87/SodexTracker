@@ -10,6 +10,7 @@ import { SITE_URL } from "@/lib/seo";
 const PAGES: { path: string; changeFrequency: "hourly" | "daily" | "weekly" | "yearly"; priority: number }[] = [
   { path: "/", changeFrequency: "hourly", priority: 1 },
   { path: "/tracker", changeFrequency: "daily", priority: 0.9 },
+  { path: "/wrapped", changeFrequency: "weekly", priority: 0.8 },
   { path: "/leaderboard", changeFrequency: "hourly", priority: 0.9 },
   { path: "/portfolio", changeFrequency: "weekly", priority: 0.7 },
   { path: "/analytics/markets", changeFrequency: "hourly", priority: 0.8 },
