@@ -97,6 +97,7 @@ function Entry({ onGo, badLink }: { onGo: (a: string) => void; badLink: boolean 
               e.preventDefault();
               const a = q.trim();
               if (!isAddress(a)) return setBad(true);
+              (document.activeElement as HTMLElement | null)?.blur();
               onGo(a);
             }}
           >
@@ -112,7 +113,8 @@ function Entry({ onGo, badLink }: { onGo: (a: string) => void; badLink: boolean 
                 aria-invalid={bad}
                 spellCheck={false}
                 autoComplete="off"
-                className="flex-1 min-w-0 bg-transparent outline-none mono text-[14px]"
+                // 16px on phones: iOS Safari zooms into any field set smaller, and stays zoomed when the story opens.
+                className="flex-1 min-w-0 bg-transparent outline-none mono text-[16px] sm:text-[14px]"
                 style={{ color: "var(--text)" }}
               />
               <button type="submit" className="wr-cta shrink-0 h-10 px-5 rounded-[11px] text-[14px] font-semibold">
