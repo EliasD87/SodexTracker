@@ -112,7 +112,7 @@ type Trans = { fromKey: string; fromIndex: number; kind: (typeof TRANSITIONS)[nu
  * before, hold to pause. The card you leave stays on screen and sinks back
  * while the next one is revealed over it, from where you tapped.
  */
-export function StoryPlayer({ design, w, cards, index, setIndex }: { design: Design; w: Wrapped; cards: CardKind[]; index: number; setIndex: (i: number) => void }) {
+export function StoryPlayer({ design, w, cards, index, setIndex, controlsRight = 0 }: { design: Design; w: Wrapped; cards: CardKind[]; index: number; setIndex: (i: number) => void; controlsRight?: number }) {
   const [paused, setPaused] = useState(false);
   const [round, setRound] = useState(0);
   const down = useRef<{ t: number; x: number; held: boolean } | null>(null);
@@ -198,9 +198,11 @@ export function StoryPlayer({ design, w, cards, index, setIndex }: { design: Des
           <Card kind={cards[index]} w={w} still={false} index={index} total={cards.length} />
         </div>
         {/* Progress, over every card. */}
-        <div className="absolute left-3 right-3 top-2.5 flex gap-[3px] z-20 pointer-events-none" style={{ mixBlendMode: design.blend ? "difference" : undefined }} aria-hidden>
+        {/* On a phone the close and mute buttons share this row: the bar stops short of them and sits a little lower. */}
+        <div className="absolute left-3 flex gap-[3px] z-20 pointer-events-none" style={{ right: 12 + controlsRight, top: controlsRight ? 16 : 10 }} aria-hidden>
           {cards.map((c, i) => (
-            <div key={c} className="flex-1 h-[2.5px] rounded-full overflow-hidden" style={{ background: `color-mix(in srgb, ${design.chrome} 28%, transparent)` }}>
+            // Light bars with a hairline edge read on dark and bright cards alike, without a blend mode to slow the frame.
+            <div key={c} className="flex-1 h-[2.5px] rounded-full overflow-hidden" style={{ background: design.blend ? "rgba(255,255,255,.4)" : `color-mix(in srgb, ${design.chrome} 28%, transparent)`, boxShadow: design.blend ? "0 0 0 .5px rgba(0,0,0,.22)" : undefined }}>
               <div
                 key={i === index ? `${index}-${round}` : undefined}
                 className="h-full rounded-full"

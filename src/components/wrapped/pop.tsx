@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Identicon } from "@/components/wallet/ui";
 import { TokenIcon } from "@/components/TokenIcon";
 import { useCount, type CardProps, type Design } from "./kit";
@@ -228,7 +228,7 @@ const CALM: Record<Exclude<Calm, "none">, (base: string) => string> = {
  * the compositor can slide them without repainting. `soft` drops the dot
  * screen and dims the colour, for cards whose text has to read cleanly.
  */
-function RetroFluid({ base, colors, still, soft, calm = "top" }: { base: string; colors: string[]; still: boolean; soft?: boolean; calm?: Calm }) {
+const RetroFluid = memo(function RetroFluid({ base, colors, still, soft, calm = "top" }: { base: string; colors: string[]; still: boolean; soft?: boolean; calm?: Calm }) {
   const [c1, c2, c3, c4 = c1] = colors;
   const blob = (bg: string, s: React.CSSProperties, anim: string): React.CSSProperties => ({
     position: "absolute",
@@ -244,6 +244,8 @@ function RetroFluid({ base, colors, still, soft, calm = "top" }: { base: string;
       <div style={blob(c2, { width: 380, height: 380, right: -160, top: 210 }, "pop-lava-b 31s ease-in-out infinite alternate")} />
       <div style={blob(c3, { width: 340, height: 340, left: -10, bottom: -150 }, "pop-lava-c 23s ease-in-out infinite alternate")} />
       <div style={blob(c4, { width: 250, height: 250, right: -30, top: 0, opacity: 0.8 }, "pop-lava-d 28s ease-in-out infinite alternate")} />
+      {/* Everything above the blobs holds still: one layer, painted once, so moving lava costs nothing to redraw. */}
+      <div style={{ position: "absolute", inset: 0, transform: "translateZ(0)" }}>
       {soft ? (
         <div style={{ position: "absolute", inset: 0, background: `color-mix(in srgb, ${base} 55%, transparent)` }} />
       ) : (
@@ -253,9 +255,10 @@ function RetroFluid({ base, colors, still, soft, calm = "top" }: { base: string;
       <div style={{ position: "absolute", inset: 0, backgroundImage: GRAIN, opacity: 0.07 }} />
       {calm !== "none" && <div style={{ position: "absolute", inset: 0, background: CALM[calm](base) }} />}
       <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse at 50% 45%, transparent 40%, color-mix(in srgb, ${base} 85%, transparent) 100%)` }} />
+      </div>
     </div>
   );
-}
+});
 
 /* ── Volume: a split-flap board ─────────────────────────────────────────── */
 
@@ -1242,7 +1245,7 @@ export function PopCard({ kind, w, still }: CardProps) {
 /* ── The last card: the image people keep ───────────────────────────────── */
 
 /** Made-up wallets for the crowd behind the poster, seeded so it never changes. */
-const CROWD = Array.from({ length: 200 }, (_, i) => {
+const CROWD = Array.from({ length: 260 }, (_, i) => {
   let h = (i + 1) * 2654435761;
   let s = "0x";
   for (let k = 0; k < 40; k++) {
@@ -1254,12 +1257,45 @@ const CROWD = Array.from({ length: 200 }, (_, i) => {
 
 /** Every SoDEX trader, as a wall of faces drifting slowly behind you. */
 const Crowd = memo(function Crowd({ still }: { still: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const COLS = 10;
+  const ROWS = 26;
+  const TILE = 38;
+  useEffect(() => {
+    const c = ref.current;
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = COLS * TILE * dpr;
+    c.height = ROWS * TILE * dpr;
+    ctx.scale(dpr, dpr);
+    // The same faces as the site's identicons: a 5×5 mirrored pattern in one hue per wallet.
+    CROWD.forEach((a, i) => {
+      const hex = a.slice(2);
+      const hue = parseInt(hex.slice(0, 4), 16) % 360;
+      const x0 = (i % COLS) * TILE;
+      const y0 = Math.floor(i / COLS) * TILE;
+      ctx.fillStyle = `hsla(${hue}, 30%, 50%, .14)`;
+      ctx.beginPath();
+      // roundRect arrived in Safari 16; older phones get square tiles.
+      if (ctx.roundRect) ctx.roundRect(x0, y0, 32, 32, 9);
+      else ctx.rect(x0, y0, 32, 32);
+      ctx.fill();
+      ctx.fillStyle = `hsl(${hue}, 45%, 55%)`;
+      const cell = 32 / 5;
+      for (let r = 0; r < 5; r++)
+        for (let col = 0; col < 5; col++) {
+          const k = r * 3 + (col < 3 ? col : 4 - col);
+          if (parseInt(hex[k + 4], 16) % 2 === 0) ctx.fillRect(x0 + col * cell + cell * 0.12, y0 + r * cell + cell * 0.12, cell * 0.76, cell * 0.76);
+        }
+    });
+  }, []);
   return (
-    <div aria-hidden style={{ position: "absolute", left: -12, right: -12, top: -40, display: "grid", gridTemplateColumns: "repeat(10, 1fr)", gap: 6, opacity: 0.22, animation: still ? undefined : "pop-crowd 40s linear infinite alternate", willChange: still ? undefined : "transform" }}>
-      {CROWD.map((a) => (
-        <Identicon key={a} address={a} size={32} />
-      ))}
-    </div>
+    <canvas
+      ref={ref}
+      aria-hidden
+      style={{ position: "absolute", left: -10, top: -40, width: COLS * TILE, height: ROWS * TILE, opacity: 0.22, animation: still ? undefined : "pop-crowd 40s linear infinite alternate", willChange: still ? undefined : "transform" }}
+    />
   );
 });
 
@@ -1273,10 +1309,27 @@ const SCATTER: { x: number; y: number; r: number; from: "top" | "bottom" }[] = [
   { x: 250, y: 130, r: 11, from: "bottom" },
 ];
 
+/** Posters already being made, by address, so a tap reuses the work. */
+const POSTERS = new Map<string, Promise<Blob>>();
+
 function PopSummary({ w, still }: { w: Wrapped; still: boolean }) {
+  const poster = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (still) return;
+    // Once the entrance has played, render the PNG quietly so Copy and Download answer at once.
+    const id = setTimeout(() => {
+      const node = poster.current;
+      if (node && !POSTERS.has(w.address)) {
+        const p = posterBlob(node);
+        POSTERS.set(w.address, p);
+        p.catch(() => POSTERS.delete(w.address));
+      }
+    }, 2400);
+    return () => clearTimeout(id);
+  }, [still, w.address]);
   // The rest of this wallet's own story, as small pages behind the poster.
   const pages = storyFor(w)
-    .filter((k) => ["volume", "rank", "pnl", "market", "leverage", "active", "months", "trades", "longshort", "clock"].includes(k))
+    .filter((k) => ["volume", "rank", "pnl", "market", "leverage", "months", "trades", "longshort"].includes(k))
     .slice(0, SCATTER.length);
   const facts: { k: string; v: string; c: string }[] = [
     { k: "Traded", v: money(w.volume), c: VOLT },
@@ -1285,7 +1338,7 @@ function PopSummary({ w, still }: { w: Wrapped; still: boolean }) {
     { k: w.daysSource === "chart" ? "Days in market" : "Days traded", v: String(w.activeDays), c: CORAL },
   ].slice(0, 4);
   return (
-    <div data-wrapped-poster className="absolute inset-0 overflow-hidden" style={{ background: INK, color: PAPER, fontFamily: SANS }}>
+    <div ref={poster} data-wrapped-poster className="absolute inset-0 overflow-hidden" style={{ background: INK, color: PAPER, fontFamily: SANS }}>
       <Crowd still={still} />
       {pages.map((k, i) => {
         const p = SCATTER[i];
@@ -1314,7 +1367,7 @@ function PopSummary({ w, still }: { w: Wrapped; still: boolean }) {
         );
       })}
       {/* A dark pool in the middle, so the words read over everything behind. */}
-      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 78% 62% at 50% 50%, rgba(11,11,15,.94) 35%, rgba(11,11,15,.7) 62%, rgba(11,11,15,.25) 100%)" }} />
+      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 82% 66% at 50% 54%, rgba(11,11,15,.95) 40%, rgba(11,11,15,.8) 66%, rgba(11,11,15,.42) 100%)" }} />
 
       <div className="relative h-full flex flex-col items-center text-center" style={{ padding: "36px 24px 20px" }}>
         <Kicker style={{ color: VOLT, ...rise(100, still) }}>SoDEX Wrapped 2026</Kicker>
@@ -1396,7 +1449,13 @@ function PosterButton({ mode, address, still }: { mode: "copy" | "download"; add
     const node = (e.currentTarget as HTMLElement).closest("[data-wrapped-poster]") as HTMLElement | null;
     if (!node) return;
     setState("busy");
-    const blob = posterBlob(node);
+    // Made in the background already, if the poster has been up a couple of seconds.
+    let blob = POSTERS.get(address);
+    if (!blob) {
+      blob = posterBlob(node);
+      POSTERS.set(address, blob);
+      blob.catch(() => POSTERS.delete(address));
+    }
     const done = () => {
       setState("done");
       setTimeout(() => setState("idle"), 1800);
@@ -1414,7 +1473,7 @@ function PosterButton({ mode, address, still }: { mode: "copy" | "download"; add
       }
     } else {
       blob
-        .then((b) => {
+        .then((b: Blob) => {
           const url = URL.createObjectURL(b);
           const a = document.createElement("a");
           a.href = url;

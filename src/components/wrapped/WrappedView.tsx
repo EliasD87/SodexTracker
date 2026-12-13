@@ -25,6 +25,13 @@ const MUTED = "sodex-wrapped-muted";
 const TRACK = "/wrapped/wrapped-2026.mp3";
 const VOLUME = 0.55;
 const noop = () => () => {};
+/** Wide enough for the framed story with its buttons outside the frame (Tailwind's sm). */
+const WIDE = "(min-width: 640px)";
+const watchWide = (cb: () => void) => {
+  const m = window.matchMedia(WIDE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
 
 function readRecent(): string[] {
   try {
@@ -258,6 +265,7 @@ function StoryScreen({ address, onClose }: { address: string; onClose: () => voi
   const [index, setIndex] = useState(0);
   const { w, step, error } = useWrapped(address, nonce);
   const music = useMusic();
+  const wide = useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => true);
 
   useEffect(() => {
     remember(address);
@@ -272,36 +280,38 @@ function StoryScreen({ address, onClose }: { address: string; onClose: () => voi
   }, [address, onClose]);
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center" style={{ background: "#050507" }} role="dialog" aria-label="Your SoDEX Wrapped">
+    // On a phone the story fills the screen inside the safe areas (notch, home bar); wider screens get a framed 9:16 card.
+    <div className="fixed inset-0 z-[200] flex items-center justify-center pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:p-0" style={{ background: "#050507" }} role="dialog" aria-label="Your SoDEX Wrapped">
       <style>{CSS}</style>
       <div className="relative overflow-hidden w-full h-full sm:w-auto sm:h-[min(calc(100dvh-48px),880px)] sm:aspect-[9/16] sm:rounded-[28px]" style={{ background: "#0B0B0F" }}>
         {w ? (
-          <StoryPlayer design={pop} w={w} cards={storyFor(w)} index={index} setIndex={setIndex} />
+          <StoryPlayer design={pop} w={w} cards={storyFor(w)} index={index} setIndex={setIndex} controlsRight={wide ? 0 : 70} />
         ) : (
           <Stage className="absolute inset-0">
             <PopLoading address={address} step={step} error={error} onRetry={() => setNonce((x) => x + 1)} />
           </Stage>
         )}
       </div>
-      <div className="fixed z-[210] top-[22px] right-3 sm:top-5 sm:right-5 flex gap-2">
+      {/* Phone: small, in the progress row, never over the card's content. Wider: outside the frame. */}
+      <div className="fixed z-[210] top-[calc(env(safe-area-inset-top)+4px)] right-2 sm:top-5 sm:right-5 flex gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={music.toggle}
           aria-label={music.muted ? "Play music" : "Mute music"}
           aria-pressed={music.muted}
-          className="w-9 h-9 inline-flex items-center justify-center rounded-full"
-          style={{ background: "rgba(255,255,255,.12)", color: "#fff", backdropFilter: "blur(8px)" }}
+          className="w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full"
+          style={{ background: "rgba(0,0,0,.42)", color: "#fff", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)" }}
         >
-          {music.muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+          {music.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
         </button>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close Wrapped"
-          className="w-9 h-9 inline-flex items-center justify-center rounded-full"
-          style={{ background: "rgba(255,255,255,.12)", color: "#fff", backdropFilter: "blur(8px)" }}
+          className="w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full"
+          style={{ background: "rgba(0,0,0,.42)", color: "#fff", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)" }}
         >
-          <X size={17} />
+          <X size={16} />
         </button>
       </div>
     </div>
