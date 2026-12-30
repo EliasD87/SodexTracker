@@ -21,6 +21,13 @@ export const GROUPS: { key: WealthGroup; label: string; color: string }[] = [
 export const GROUP = Object.fromEntries(GROUPS.map((g) => [g.key, g])) as Record<WealthGroup, (typeof GROUPS)[number]>;
 
 /**
+ * Browsers keep these for a year (see next.config.ts), so raise ART_VERSION whenever a
+ * picture changes. Drawn at up to ~280px; 560px files cover sharp screens.
+ */
+const ART_VERSION = 2;
+const art = (name: string) => `/wealth/${name}.webp?v=${ART_VERSION}`;
+
+/**
  * `image` is a cut-out object in public/wealth: transparent around it, trimmed to its edges,
  * one file for both themes.
  */
@@ -28,27 +35,30 @@ type Meta = { name: string; group: WealthGroup; ticker?: string; Icon: LucideIco
 
 /** By fund id, as SoDEX's Wealth page names and groups them. */
 const META: Record<string, Meta> = {
-  CXMT: { image: "/wealth/cxmt.webp", name: "CXMT Vault", group: "specialty", Icon: MemoryStick, logo: "CXMT" },
+  CXMT: { image: art("cxmt"), name: "CXMT Vault", group: "specialty", Icon: MemoryStick, logo: "CXMT" },
   // The picture is Claude's symbol, the starburst (Wikimedia Commons, Claude_AI_symbol.svg).
-  antb: { image: "/wealth/ant-believers.webp", name: "ANT Believers", group: "specialty", Icon: BrainCircuit },
-  UNITREE: { image: "/wealth/unitree.webp", name: "Unitree Vault", group: "specialty", Icon: Bot },
-  vSMH: { image: "/wealth/us-semis-25.webp", name: "US Semis 25", group: "specialty", ticker: "SMH", Icon: Cpu },
+  antb: { image: art("ant-believers"), name: "ANT Believers", group: "specialty", Icon: BrainCircuit },
+  UNITREE: { image: art("unitree"), name: "Unitree Vault", group: "specialty", Icon: Bot },
+  vSMH: { image: art("us-semis-25"), name: "US Semis 25", group: "specialty", ticker: "SMH", Icon: Cpu },
   vSTRC: {
-    image: "/wealth/strategy-preferred-yield.webp",
+    image: art("strategy-preferred-yield"),
     name: "Strategy Preferred Yield",
     group: "specialty",
     ticker: "STRC",
     Icon: Building2,
     logo: "MSTR",
   },
-  vQQQ: { image: "/wealth/us-tech-100.webp", name: "US Tech 100", group: "etf", ticker: "QQQ", Icon: Laptop, logo: "USTECH100" },
-  vVOO: { image: "/wealth/us-500.webp", name: "US 500", group: "etf", ticker: "VOO", Icon: TrendingUp, logo: "US500" },
-  vSCHD: { image: "/wealth/us-selected-dividend.webp", name: "US Selected Dividend", group: "etf", ticker: "SCHD", Icon: HandCoins },
-  vVYM: { image: "/wealth/us-broad-dividend.webp", name: "US Broad Dividend", group: "etf", ticker: "VYM", Icon: Coins },
-  vVGT: { image: "/wealth/us-broad-tech.webp", name: "US Broad Tech", group: "etf", ticker: "VGT", Icon: Monitor },
-  vBOXX: { image: "/wealth/us-cash-yield.webp", name: "US Cash Yield", group: "stable", ticker: "BOXX", Icon: Banknote },
-  "Morpho-Earn": { image: "/wealth/usdc-earn.webp", name: "USDC Earn", group: "stable", Icon: CircleDollarSign, logo: "USDC" },
+  vQQQ: { image: art("us-tech-100"), name: "US Tech 100", group: "etf", ticker: "QQQ", Icon: Laptop, logo: "USTECH100" },
+  vVOO: { image: art("us-500"), name: "US 500", group: "etf", ticker: "VOO", Icon: TrendingUp, logo: "US500" },
+  vSCHD: { image: art("us-selected-dividend"), name: "US Selected Dividend", group: "etf", ticker: "SCHD", Icon: HandCoins },
+  vVYM: { image: art("us-broad-dividend"), name: "US Broad Dividend", group: "etf", ticker: "VYM", Icon: Coins },
+  vVGT: { image: art("us-broad-tech"), name: "US Broad Tech", group: "etf", ticker: "VGT", Icon: Monitor },
+  vBOXX: { image: art("us-cash-yield"), name: "US Cash Yield", group: "stable", ticker: "BOXX", Icon: Banknote },
+  "Morpho-Earn": { image: art("usdc-earn"), name: "USDC Earn", group: "stable", Icon: CircleDollarSign, logo: "USDC" },
 };
+
+/** Every picture, for the Wealth page to start loading before its figures arrive. */
+export const WEALTH_ART = Object.values(META).flatMap((m) => m.image ?? []);
 
 /** A product SoDEX adds later still shows: its API name, grouped by its kind. */
 function fallback(p: WealthProduct): Meta {

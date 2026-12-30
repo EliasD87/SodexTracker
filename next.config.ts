@@ -9,6 +9,16 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // The Wealth pictures carry a version in their address (wealthMeta.tsx), so
+  // browsers can keep them instead of asking again on every visit.
+  async headers() {
+    return [
+      {
+        source: "/wealth/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   // Analytics' Overview now lives on the home page (Markets). Query strings
   // such as ?w=7D carry over.
   async redirects() {

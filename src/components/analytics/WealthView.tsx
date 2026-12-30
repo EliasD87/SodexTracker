@@ -1,11 +1,12 @@
 "use client";
 
+import { preload } from "react-dom";
 import { pct, signedPct, usd } from "@/lib/analyticsFormat";
 import type { WealthProduct, WealthTvl } from "@/lib/wealthTvl";
 import { useApi, useCompact } from "@/components/analytics/hooks";
 import { CARD_STYLE, DeltaPill, Panel } from "@/components/analytics/kit";
 import { NoData, TileSkeleton } from "@/components/analytics/ui";
-import { GROUP, GROUPS, GroupTag, groupOf, metaOf, ProductMark, productName, type WealthGroup } from "@/components/analytics/wealthMeta";
+import { GROUP, GROUPS, GroupTag, groupOf, metaOf, ProductMark, productName, WEALTH_ART, type WealthGroup } from "@/components/analytics/wealthMeta";
 import { squarify } from "@/components/deep/MarketHeatmap";
 import { useWidth } from "@/components/deep/shared";
 import { useTheme } from "@/components/ThemeProvider";
@@ -150,6 +151,9 @@ function Mosaic({ products, total }: { products: WealthProduct[]; total: number 
 }
 
 export function WealthView() {
+  // The tiles wait for the figures; the pictures needn't. Phones have room for
+  // only a few of them, so there each loads with its tile.
+  for (const src of WEALTH_ART) preload(src, { as: "image", media: "(min-width: 640px)" });
   const { data, error } = useApi<WealthTvl>("/api/wealth?view=tvl", 300_000, 300_000);
   if (!data) {
     return error ? (
