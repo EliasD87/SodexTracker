@@ -64,7 +64,8 @@ export default function RootLayout({
           <WalletProvider>
             <PortfolioProvider>
               <SodextraStrip />
-              {children}
+              {/* Holds the footer below the fold while a page is still drawing, so it never flashes up under the navbar. */}
+              <div className="min-h-[100svh]">{children}</div>
               <SiteFooter />
             </PortfolioProvider>
           </WalletProvider>
