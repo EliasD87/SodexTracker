@@ -22,7 +22,11 @@ const nextConfig: NextConfig = {
   // Analytics' Overview now lives on the home page (Markets). Query strings
   // such as ?w=7D carry over.
   async redirects() {
-    return [{ source: "/analytics", destination: "/", permanent: false }];
+    return [
+      { source: "/analytics", destination: "/", permanent: false },
+      // SoDEX Wrapped 2026 came down with the new year; links people shared still land somewhere.
+      { source: "/wrapped", destination: "/", permanent: false },
+    ];
   },
 };
 

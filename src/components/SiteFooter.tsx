@@ -7,7 +7,7 @@ import Link from "next/link";
  * carries dead "#markets" anchors and a button that goes nowhere.
  */
 
-const X_URL = "https://x.com/eliasing__";
+const X_URL = "https://x.com/Sodextracker";
 
 export function SiteFooter() {
   return (
@@ -36,7 +36,7 @@ export function SiteFooter() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Follow on X"
-          title="@eliasing__"
+          title="@Sodextracker"
           className="footer-link flex items-center justify-center rounded-lg transition-colors"
           style={{ width: 32, height: 32, border: "1px solid var(--border)" }}
         >
